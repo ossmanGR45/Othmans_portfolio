@@ -1,4 +1,16 @@
 import { defineStore } from "pinia";
+import { swarmLab } from "../data/swarmLab";
+
+const swarmLabSize = 4132 * 1024;
+const portfolioModeKey = "othman-portfolio-mode";
+
+function restoreFutureMode() {
+    try {
+        return import.meta.client && sessionStorage.getItem(portfolioModeKey) === "future";
+    } catch {
+        return false;
+    }
+}
 
 export const useWindowsStore = defineStore("windows", {
   state: () => ({
@@ -14,7 +26,7 @@ export const useWindowsStore = defineStore("windows", {
     zIndex: 2,
 
     // Time Machine / Future Mode State
-    isFutureMode: false,
+    isFutureMode: restoreFutureMode(),
     isTimeWarping: false,
     timeWarpDirection: 'future',
 
@@ -297,8 +309,18 @@ export const useWindowsStore = defineStore("windows", {
         fullscreen: false,
         showInAppGrid: false,
         showInNavbar: true,
-        folderSize: 736287744,
+        folderSize: 736287744 + swarmLabSize,
         folderContent: [
+          {
+            id: 9,
+            title: swarmLab.title,
+            type: "project",
+            windowId: "ProjectSwarmLabWindow",
+            iconImage: "brain.png",
+            altText: swarmLab.title,
+            size: swarmLabSize,
+            repoUrl: swarmLab.repoUrl
+          },
           {
             id: 0,
             title: "campus-compass",
@@ -390,6 +412,35 @@ export const useWindowsStore = defineStore("windows", {
             repoUrl: "https://github.com/ossmanGR45/reporting"
           }
         ]
+      },
+      {
+        windowId: "ProjectSwarmLabWindow",
+        windowState: "close",
+        displayName: swarmLab.title,
+        windowComponent: "window",
+        windowContent: "project-detail",
+        windowContentPadding: {
+          top: "0px",
+          right: "0px",
+          bottom: "0px",
+          left: "0px",
+        },
+        position: "absolute",
+        positionX: "14vw",
+        positionY: "12vh",
+        iconImage: "brain.png",
+        altText: swarmLab.title,
+        fullscreen: false,
+        showInAppGrid: true,
+        showInNavbar: true,
+        projectData: {
+          ...swarmLab,
+          iconImage: "brain.png",
+          language: "Python",
+          languageColor: "#3572a5",
+          defaultBranch: "main",
+          sizeBytes: swarmLabSize
+        }
       },
       {
         windowId: "ProjectCampusCompassWindow",
@@ -2051,6 +2102,11 @@ export const useWindowsStore = defineStore("windows", {
             this.isTimeWarping = true;
             setTimeout(() => {
                 this.isFutureMode = (direction === 'future');
+                try {
+                    sessionStorage.setItem(portfolioModeKey, this.isFutureMode ? "future" : "past");
+                } catch {
+                    // Keep mode switching available when browser storage is blocked.
+                }
                 setTimeout(() => {
                     this.isTimeWarping = false;
                 }, 700);
